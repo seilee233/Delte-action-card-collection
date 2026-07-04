@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三角洲行动 - 扑克牌收集记录</title>
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #1a2236;
+    --text-primary: #f0f4f8;
+    --text-secondary: #94a3b8;
+    --accent-gold: #f59e0b;
+    --accent-gold-dim: #b45309;
+    --red-suit: #ef4444;
+    --black-suit: #e2e8f0;
+    --card-border: #2d3a5c;
+    --card-collected: #f59e0b;
+    --card-shadow: rgba(245, 158, 11, 0.3);
+    --joker-bg: linear-gradient(135deg, #1e1b4b, #312e81);
+    --filter-active: #f59e0b;
+    --filter-inactive: #1e293b;
+    --progress-bg: #1e293b;
+    --progress-fill: linear-gradient(90deg, #f59e0b, #d97706);
+  }
+ 
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+ 
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+ 
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+ 
+  /* ===== Header ===== */
+  .header {
+    text-align: center;
+    padding: 28px 0 20px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    display: block;
+    width: 120px;
+    height: 3px;
+    background: var(--accent-gold);
+    margin: 16px auto 0;
+    border-radius: 2px;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #f59e0b, #fbbf24, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    letter-spacing: 4px;
+  }
+ 
+  /* ===== Stats Bar ===== */
+  .stats-bar {
+    background: var(--bg-secondary);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 16px 0 20px;
+  }
+  .stats-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .stats-text {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .stats-text .count {
+    color: var(--accent-gold);
+    font-size: 20px;
+  }
+  .stats-text .total {
+    color: var(--text-secondary);
+  }
+  .stats-text .percent {
+    color: var(--accent-gold);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .stats-badge {
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-gold);
+  }
+  .progress-track {
+    width: 100%;
+    height: 8px;
+    background: var(--progress-bg);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--progress-fill);
+    border-radius: 4px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+ 
+  /* ===== Suit Stats Row ===== */
+  .suit-stats {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .suit-stat-item {
+    flex: 1;
+    min-width: 70px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .suit-stat-item .suit-icon {
+    font-size: 16px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .suit-stat-item .suit-count {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .suit-stat-item .suit-label {
+    color: var(--text-secondary);
+    font-size: 10px;
+  }
+  .suit-stat-item.complete {
+    border-color: var(--accent-gold);
+    background: rgba(245, 158, 11, 0.08);
+  }
+ 
+  /* ===== Filters ===== */
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 7px 16px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--filter-inactive);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .filter-btn:hover {
+    border-color: var(--accent-gold-dim);
+    color: var(--text-primary);
+  }
+  .filter-btn.active {
+    background: var(--accent-gold);
+    border-color: var(--accent-gold);
+    color: #000;
+  }
+  .filter-btn .suit-dot {
+    font-size: 15px;
+    margin-right: 3px;
+  }
+ 
+  /* ===== Card Grid ===== */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 10px;
+  }
+ 
+  /* ===== Individual Card ===== */
+  .card {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    background: var(--bg-card);
+    border: 2px solid var(--card-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    overflow: hidden;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--text-secondary);
+  }
+  .card:active {
+    transform: scale(0.95);
+  }
+ 
+  /* Collected state */
+  .card.collected {
+    border-color: var(--card-collected);
+    background: linear-gradient(145deg, #1e293b, #1a2236);
+    box-shadow: 0 0 16px var(--card-shadow), inset 0 0 20px rgba(245, 158, 11, 0.05);
+  }
+  .card.collected .card-rank {
+    text-shadow: 0 0 8px currentColor;
+  }
+  .card.collected .card-suit {
+    text-shadow: 0 0 12px currentColor;
+  }
+ 
+  /* Uncollected state */
+  .card:not(.collected) {
+    opacity: 0.5;
+    filter: grayscale(0.6);
+  }
+  .card:not(.collected) .card-back-pattern {
+    opacity: 0.3;
+  }
+ 
+  /* Card decoration */
+  .card .card-back-pattern {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--card-border);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+ 
+  /* Card rank */
+  .card-rank {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    z-index: 1;
+    transition: text-shadow 0.3s;
+  }
+  .card-suit {
+    font-size: 20px;
+    line-height: 1;
+    margin-top: 2px;
+    z-index: 1;
+    transition: text-shadow 0.3s;
+  }
+ 
+  /* Card corner decorations */
+  .card-corner {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    font-weight: 700;
+    font-size: 9px;
+    opacity: 0.6;
+  }
+  .card-corner.top-left {
+    top: 4px;
+    left: 5px;
+  }
+  .card-corner.bottom-right {
+    bottom: 4px;
+    right: 5px;
+    transform: rotate(180deg);
+  }
+ 
+  /* Red / Black suits */
+  .card.red .card-rank,
+  .card.red .card-suit,
+  .card.red .card-corner {
+    color: var(--red-suit);
+  }
+  .card.black .card-rank,
+  .card.black .card-suit,
+  .card.black .card-corner {
+    color: var(--black-suit);
+  }
+ 
+  /* Joker specific */
+  .card.joker {
+    background: var(--joker-bg);
+    border-color: #4f46e5;
+  }
+  .card.joker.collected {
+    border-color: #818cf8;
+    box-shadow: 0 0 16px rgba(129, 140, 248, 0.3);
+  }
+  .card.joker:not(.collected) {
+    opacity: 0.45;
+    filter: grayscale(0.7);
+  }
+  .card.joker .joker-icon {
+    font-size: 28px;
+    z-index: 1;
+  }
+  .card.joker .joker-label {
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 2px;
+    z-index: 1;
+  }
+  .card.joker.collected .joker-icon,
+  .card.joker.collected .joker-label {
+    text-shadow: 0 0 12px rgba(129, 140, 248, 0.6);
+  }
+  .card.joker.red-joker .joker-label { color: #fca5a5; }
+  .card.joker.black-joker .joker-label { color: #c7d2fe; }
+ 
+  /* Collected badge */
+  .card .collected-badge {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    background: var(--accent-gold);
+    color: #000;
+    font-size: 8px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 0 6px 0 6px;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 2;
+  }
+  .card.collected .collected-badge {
+    opacity: 1;
+    transform: scale(1);
+  }
+ 
+  /* Collection complete animation */
+  .card.just-collected {
+    animation: collect-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes collect-pop {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.15); }
+    60% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+ 
+  /* ===== Toolbar ===== */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .toolbar-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .tool-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tool-btn:hover {
+    border-color: var(--accent-gold-dim);
+    color: var(--text-primary);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .tool-btn.danger:hover {
+    border-color: #ef4444;
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+  }
+ 
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    .container { padding: 12px 10px 30px; }
+    .header h1 { font-size: 20px; }
+    .card-grid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; }
+    .card-rank { font-size: 15px; }
+    .card-suit { font-size: 17px; }
+    .card-corner { display: none; }
+    .stats-text { font-size: 13px; }
+    .stats-text .count { font-size: 17px; }
+    .suit-stats { gap: 4px; }
+    .suit-stat-item { padding: 6px 4px; min-width: 50px; }
+    .suit-stat-item .suit-icon { font-size: 13px; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar-actions { justify-content: center; }
+  }
+ 
+  @media (max-width: 400px) {
+    .card-grid { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+    .card-rank { font-size: 13px; }
+    .card-suit { font-size: 14px; }
+    .filter-btn { padding: 5px 10px; font-size: 12px; }
+  }
+ 
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+</style>
+</head>
+<body>
+ 
+<div class="container" id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1> 三角洲行动</h1>
+    <div class="subtitle">扑克牌收集记录</div>
+  </div>
+ 
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stats-top">
+      <div class="stats-text">
+        已收集 <span class="count" id="collectedCount">0</span>
+        <span class="total">/ 54</span>
+      </div>
+      <div>
+        <span class="percent" id="percentText">0%</span>
+        <span class="stats-badge" id="completionBadge" style="display:none;">🎉 全收集!</span>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+ 
+  <!-- Suit Stats -->
+  <div class="suit-stats" id="suitStats"></div>
+ 
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="filters" id="filters"></div>
+    <div class="toolbar-actions">
+      <button class="tool-btn" id="selectAllBtn">全选</button>
+      <button class="tool-btn" id="deselectAllBtn">清空</button>
+      <button class="tool-btn danger" id="resetBtn">重置</button>
+    </div>
+  </div>
+ 
+  <!-- Card Grid -->
+  <div class="card-grid" id="cardGrid"></div>
+</div>
+ 
+<script>
+(function() {
+  'use strict';
+ 
+  // ===== DATA =====
+  const SUITS = [
+    { id: 'spade', symbol: '♠', name: '黑桃', color: 'black' },
+    { id: 'heart', symbol: '♥', name: '红桃', color: 'red' },
+    { id: 'club',  symbol: '♣', name: '梅花', color: 'black' },
+    { id: 'diamond', symbol: '♦', name: '方块', color: 'red' }
+  ];
+ 
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+ 
+  const JOKERS = [
+    { id: 'big-joker',   label: '大王', icon: '🃏', typeClass: 'red-joker' },
+    { id: 'small-joker', label: '小王', icon: '🃏', typeClass: 'black-joker' }
+  ];
+ 
+  // Build all 54 cards
+  const ALL_CARDS = [];
+  SUITS.forEach(suit => {
+    RANKS.forEach(rank => {
+      ALL_CARDS.push({
+        id: `${suit.id}-${rank}`,
+        suitId: suit.id,
+        suitSymbol: suit.symbol,
+        rank: rank,
+        color: suit.color,
+        type: 'standard'
+      });
+    });
+  });
+  JOKERS.forEach(j => {
+    ALL_CARDS.push({
+      id: j.id,
+      suitId: 'joker',
+      suitSymbol: j.icon,
+      rank: j.label,
+      color: j.typeClass === 'red-joker' ? 'red' : 'black',
+      type: 'joker',
+      jokerClass: j.typeClass
+    });
+  });
+ 
+  // ===== STATE =====
+  const STORAGE_KEY = 'delta_force_poker_collection';
+  let collected = new Set();
+  let currentFilter = 'all';
+ 
+  // Load saved state
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (Array.isArray(data)) {
+          collected = new Set(data);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load saved state:', e);
+    }
+  }
+ 
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...collected]));
+    } catch (e) {
+      console.warn('Failed to save state:', e);
+    }
+  }
+ 
+  // ===== FILTERED CARDS =====
+  function getFilteredCards() {
+    if (currentFilter === 'all') return ALL_CARDS;
+    if (currentFilter === 'joker') return ALL_CARDS.filter(c => c.type === 'joker');
+    return ALL_CARDS.filter(c => c.suitId === currentFilter);
+  }
+ 
+  // ===== RENDER =====
+  function render() {
+    const grid = document.getElementById('cardGrid');
+    const filtered = getFilteredCards();
+ 
+    grid.innerHTML = filtered.map(card => {
+      const isCollected = collected.has(card.id);
+      const isRed = card.color === 'red';
+      const isJoker = card.type === 'joker';
+ 
+      let innerHTML = '';
+      if (isJoker) {
+        innerHTML = `
+          <div class="joker-icon">${card.suitSymbol}</div>
+          <div class="joker-label">${card.rank}</div>
+        `;
+      } else {
+        innerHTML = `
+          <div class="card-corner top-left">
+            <span>${card.rank}</span>
+            <span>${card.suitSymbol}</span>
+          </div>
+          <div class="card-rank">${card.rank}</div>
+          <div class="card-suit">${card.suitSymbol}</div>
+          <div class="card-corner bottom-right">
+            <span>${card.rank}</span>
+            <span>${card.suitSymbol}</span>
+          </div>
+        `;
+      }
+ 
+      const classes = [
+        'card',
+        isCollected ? 'collected' : '',
+        isRed ? 'red' : 'black',
+        isJoker ? 'joker' : '',
+        isJoker ? card.jokerClass : ''
+      ].filter(Boolean).join(' ');
+ 
+      return `
+        <div class="${classes}" data-card-id="${card.id}" role="button" tabindex="0"
+             aria-label="${isJoker ? card.rank : card.suitSymbol + ' ' + card.rank}${isCollected ? '（已收集）' : '（未收集）'}">
+          ${innerHTML}
+          <div class="collected-badge">✓</div>
+        </div>
+      `;
+    }).join('');
+ 
+    updateStats();
+    updateFilters();
+  }
+ 
+  // ===== STATS =====
+  function updateStats() {
+    const total = ALL_CARDS.length;
+    const count = collected.size;
+    const percent = total > 0 ? (count / total * 100) : 0;
+ 
+    document.getElementById('collectedCount').textContent = count;
+    document.getElementById('percentText').textContent = `${Math.round(percent)}%`;
+    document.getElementById('progressFill').style.width = `${percent}%`;
+ 
+    const badge = document.getElementById('completionBadge');
+    badge.style.display = count >= total ? 'inline-block' : 'none';
+ 
+    // Suit stats
+    const suitStatsEl = document.getElementById('suitStats');
+    suitStatsEl.innerHTML = SUITS.map(suit => {
+      const suitCards = ALL_CARDS.filter(c => c.suitId === suit.id);
+      const suitCount = suitCards.filter(c => collected.has(c.id)).length;
+      const complete = suitCount === suitCards.length;
+      return `
+        <div class="suit-stat-item${complete ? ' complete' : ''}">
+          <span class="suit-icon" style="color: ${suit.color === 'red' ? 'var(--red-suit)' : 'var(--black-suit)'}">${suit.symbol}</span>
+          <div class="suit-count" style="color: ${complete ? 'var(--accent-gold)' : 'var(--text-primary)'}">${suitCount}/${suitCards.length}</div>
+          <div class="suit-label">${suit.name}</div>
+        </div>
+      `;
+    }).join('') + `
+      <div class="suit-stat-item${collected.has('big-joker') && collected.has('small-joker') ? ' complete' : ''}">
+        <span class="suit-icon">🃏</span>
+        <div class="suit-count" style="color: ${collected.has('big-joker') && collected.has('small-joker') ? 'var(--accent-gold)' : 'var(--text-primary)'}">
+          ${[collected.has('big-joker'), collected.has('small-joker')].filter(Boolean).length}/2
+        </div>
+        <div class="suit-label">王牌</div>
+      </div>
+    `;
+  }
+ 
+  // ===== FILTERS =====
+  function updateFilters() {
+    const filterEl = document.getElementById('filters');
+    const filters = [
+      { id: 'all', label: '全部' },
+      ...SUITS.map(s => ({ id: s.id, label: `${s.symbol} ${s.name}` })),
+      { id: 'joker', label: '🃏 王牌' }
+    ];
+ 
+    filterEl.innerHTML = filters.map(f => `
+      <button class="filter-btn${currentFilter === f.id ? ' active' : ''}" data-filter="${f.id}">
+        ${f.label}
+      </button>
+    `).join('');
+  }
+ 
+  // ===== TOGGLE COLLECTION =====
+  function toggleCard(cardId) {
+    const justAdded = !collected.has(cardId);
+    if (collected.has(cardId)) {
+      collected.delete(cardId);
+    } else {
+      collected.add(cardId);
+    }
+    saveState();
+    render();
+ 
+    // Animate if just collected
+    if (justAdded) {
+      const el = document.querySelector(`.card[data-card-id="${cardId}"]`);
+      if (el) {
+        el.classList.add('just-collected');
+        setTimeout(() => el.classList.remove('just-collected'), 500);
+      }
+    }
+  }
+ 
+  // ===== BULK ACTIONS =====
+  function selectAllVisible() {
+    const filtered = getFilteredCards();
+    filtered.forEach(c => collected.add(c.id));
+    saveState();
+    render();
+  }
+ 
+  function deselectAllVisible() {
+    const filtered = getFilteredCards();
+    filtered.forEach(c => collected.delete(c.id));
+    saveState();
+    render();
+  }
+ 
+  function resetAll() {
+    if (collected.size === 0) return;
+    if (confirm('确定要重置所有收集记录吗？此操作不可撤销。')) {
+      collected.clear();
+      saveState();
+      render();
+    }
+  }
+ 
+  // ===== EVENT DELEGATION =====
+  function setupEvents() {
+    // Card grid clicks
+    document.getElementById('cardGrid').addEventListener('click', e => {
+      const cardEl = e.target.closest('.card');
+      if (cardEl) {
+        const cardId = cardEl.dataset.cardId;
+        toggleCard(cardId);
+      }
+    });
+ 
+    // Keyboard support for cards
+    document.getElementById('cardGrid').addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const cardEl = e.target.closest('.card');
+        if (cardEl) {
+          e.preventDefault();
+          toggleCard(cardEl.dataset.cardId);
+        }
+      }
+    });
+ 
+    // Filter clicks (delegated)
+    document.getElementById('filters').addEventListener('click', e => {
+      const btn = e.target.closest('.filter-btn');
+      if (btn) {
+        const filter = btn.dataset.filter;
+        if (filter && filter !== currentFilter) {
+          currentFilter = filter;
+          render();
+        }
+      }
+    });
+ 
+    // Toolbar buttons
+    document.getElementById('selectAllBtn').addEventListener('click', selectAllVisible);
+    document.getElementById('deselectAllBtn').addEventListener('click', deselectAllVisible);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+  }
+ 
+  // ===== INIT =====
+  loadState();
+  setupEvents();
+  render();
+})();
+</script>
+</body>
+</html>
